@@ -1,0 +1,8 @@
+cpp/*.exe
+cpp/*.o
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
