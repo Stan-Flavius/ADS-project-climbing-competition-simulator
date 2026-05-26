@@ -22,53 +22,82 @@ COLORS = {
 }
 
 
-def _assign_positions_bst(node, x=0.0, y=0.0, dx=1.0, positions=None, parent=None, edges=None):
-    if positions is None:
-        positions = {}
-    if edges is None:
-        edges = []
+def _inorder_layout_bst(node, depth, counter, positions, edges, parent):
     if node is None:
-        return positions, edges
-
+        return
     key = node["key"]
     uid = f"{key}_{id(node)}"
-    positions[uid] = (x, y)
-
+    _inorder_layout_bst(node.get("left"), depth + 1, counter, positions, edges, None)
+    positions[uid] = (counter[0], -depth)
+    counter[0] += 1
     if parent is not None:
         edges.append((parent, uid))
+    _inorder_layout_bst(node.get("right"), depth + 1, counter, positions, edges, uid)
 
-    if node.get("left"):
-        _assign_positions_bst(node["left"], x - dx, y - 1, dx / 2, positions, uid, edges)
-    if node.get("right"):
-        _assign_positions_bst(node["right"], x + dx, y - 1, dx / 2, positions, uid, edges)
 
+def _assign_positions_bst(node):
+    positions, edges = {}, []
+    if node is None:
+        return positions, edges
+    _inorder_layout_bst(node, 0, [0], positions, edges, None)
+    _fix_parent_edges(node, positions, edges)
     return positions, edges
 
 
-def _assign_positions_rbt(node, x=0.0, y=0.0, dx=1.0, positions=None, parent=None, edges=None, colors=None):
-    if positions is None:
-        positions = {}
-    if edges is None:
-        edges = []
-    if colors is None:
-        colors = {}
+def _fix_parent_edges(node, positions, edges):
     if node is None:
-        return positions, edges, colors
+        return
+    uid = _bst_uid(node)
+    for child_key in ("left", "right"):
+        child = node.get(child_key)
+        if child:
+            cuid = _bst_uid(child)
+            if (uid, cuid) not in edges and (cuid, uid) not in edges:
+                edges.append((uid, cuid))
+            _fix_parent_edges(child, positions, edges)
 
-    key = node["key"]
-    uid = f"{key}_{node.get('competitor_id','?')}"
-    positions[uid] = (x, y)
+
+def _bst_uid(node):
+    return f"{node['key']}_{id(node)}"
+
+
+def _inorder_layout_rbt(node, depth, counter, positions, edges, colors, parent, is_nil):
+    if node is None or is_nil(node):
+        return
+    uid = f"{node['key']}_{node.get('competitor_id','?')}"
+    _inorder_layout_rbt(node.get("left"), depth + 1, counter, positions, edges, colors, None, is_nil)
+    positions[uid] = (counter[0], -depth)
     colors[uid] = COLORS["rbt_red"] if node.get("color") == "red" else COLORS["rbt_black"]
-
+    counter[0] += 1
     if parent is not None:
         edges.append((parent, uid))
+    _inorder_layout_rbt(node.get("right"), depth + 1, counter, positions, edges, colors, uid, is_nil)
 
-    if node.get("left"):
-        _assign_positions_rbt(node["left"], x - dx, y - 1, dx / 2, positions, uid, edges, colors)
-    if node.get("right"):
-        _assign_positions_rbt(node["right"], x + dx, y - 1, dx / 2, positions, uid, edges, colors)
 
+def _rbt_is_nil(node):
+    return node is None
+
+
+def _assign_positions_rbt(node):
+    positions, edges, colors = {}, [], {}
+    if node is None:
+        return positions, edges, colors
+    _inorder_layout_rbt(node, 0, [0], positions, edges, colors, None, _rbt_is_nil)
+    _fix_parent_edges_rbt(node, positions, edges)
     return positions, edges, colors
+
+
+def _fix_parent_edges_rbt(node, positions, edges):
+    if node is None:
+        return
+    uid = f"{node['key']}_{node.get('competitor_id','?')}"
+    for child_key in ("left", "right"):
+        child = node.get(child_key)
+        if child:
+            cuid = f"{child['key']}_{child.get('competitor_id','?')}"
+            if (uid, cuid) not in edges and (cuid, uid) not in edges:
+                edges.append((uid, cuid))
+            _fix_parent_edges_rbt(child, positions, edges)
 
 
 def draw_bst(tree_json: dict | None, competitor_names: dict = None) -> Figure:
@@ -104,7 +133,7 @@ def draw_bst(tree_json: dict | None, competitor_names: dict = None) -> Figure:
         G, pos=pos, ax=ax,
         labels=labels,
         node_color=COLORS["bst_node"],
-        node_size=1200,
+        node_size=1400,
         font_color=COLORS["text"],
         font_size=7,
         edge_color=COLORS["bst_edge"],
@@ -154,7 +183,7 @@ def draw_rbt(tree_json: dict | None, competitor_names: dict = None) -> Figure:
         G, pos=pos, ax=ax,
         labels=labels,
         node_color=color_list,
-        node_size=1300,
+        node_size=1400,
         font_color=COLORS["text"],
         font_size=7,
         edge_color=COLORS["rbt_edge"],

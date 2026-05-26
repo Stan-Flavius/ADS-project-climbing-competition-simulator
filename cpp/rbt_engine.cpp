@@ -75,11 +75,13 @@ struct RBTree {
     }
 
     RBNode *search(RBNode *w, int key, int cid) {
-        while (!isNil(w)) {
-            if (key == w->key && cid == w->competitor_id) return w;
-            w = (key < w->key) ? w->left : w->right;
-        }
-        return RBNode::Nil;
+        if (isNil(w)) return RBNode::Nil;
+        if (w->key == key && w->competitor_id == cid) return w;
+        if (key < w->key) return search(w->left, key, cid);
+        if (key > w->key) return search(w->right, key, cid);
+        RBNode *found = search(w->left, key, cid);
+        if (!isNil(found)) return found;
+        return search(w->right, key, cid);
     }
 
     void RBInsertFixup(RBNode *z) {
